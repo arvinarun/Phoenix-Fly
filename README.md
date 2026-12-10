@@ -1,4 +1,4 @@
-# Phoenix Fly ✈️
+# Phoenix Fly 
 ### Travel Agency Management System
 
 **Phoenix Fly** is a Travel Agency Management System being developed for **Phoenix Travels & Tourism (Pvt) Ltd.** as an academic software development project.
