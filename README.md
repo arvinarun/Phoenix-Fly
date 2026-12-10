@@ -1,5 +1,6 @@
-# Phoenix Fly 
-### Travel Agency Management System
+# Phoenix Fly
+
+## Travel Agency Management System
 
 **Phoenix Fly** is a Travel Agency Management System being developed for **Phoenix Travels & Tourism (Pvt) Ltd.** as an academic software development project.
 
@@ -35,7 +36,7 @@ The proposed system covers the following functional areas:
 ## Technology Stack
 
 | Component | Technology |
-|---|---|
+| --- | --- |
 | Backend | C# – ASP.NET Core Web API |
 | Frontend | HTML, CSS, JavaScript |
 | Database | Microsoft SQL Server |
@@ -89,7 +90,7 @@ The Product Backlog will serve as the central list of functional and non-functio
 
 ## Current Development Status
 
-**Sprint 1 — Initial Development**
+### Sprint 1 — Initial Development
 
 Planned sprint duration: 7 December – 13 December 2026.
 
@@ -112,7 +113,7 @@ Frontend implementation is currently on hold pending further team discussion.
 ## Development Team
 
 | Team Member | Responsibilities |
-|---|---|
+| --- | --- |
 | Arvin Arun Roy | Backend Development |
 | Namiez Asfar | Database Development |
 | Mubashira Akram | System Documentation and Design Diagrams |
