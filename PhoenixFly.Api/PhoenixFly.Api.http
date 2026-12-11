@@ -1,0 +1,6 @@
+@PhoenixFly.Api_HostAddress = http://localhost:5127
+
+GET {{PhoenixFly.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
