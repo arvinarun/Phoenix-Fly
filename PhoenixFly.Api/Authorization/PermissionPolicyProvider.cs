@@ -12,11 +12,14 @@ namespace PhoenixFly.Api.Authorization
         {
         }
 
-        public override Task<AuthorizationPolicy?> GetPolicyAsync(string policyName)
+        public override Task<AuthorizationPolicy?> GetPolicyAsync(
+            string policyName)
         {
             const string prefix = "Permission.";
 
-            if (!policyName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            if (!policyName.StartsWith(
+                prefix,
+                StringComparison.OrdinalIgnoreCase))
             {
                 return base.GetPolicyAsync(policyName);
             }
@@ -24,7 +27,16 @@ namespace PhoenixFly.Api.Authorization
             var permissionCode = policyName.Substring(prefix.Length);
 
             var policy = new AuthorizationPolicyBuilder()
-                .AddRequirements(new PermissionRequirement(permissionCode))
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context =>
+                    !string.Equals(
+                        context.User.FindFirst("MustChangePassword")?.Value,
+                        "true",
+                        StringComparison.OrdinalIgnoreCase
+                    ))
+                .AddRequirements(
+                    new PermissionRequirement(permissionCode)
+                )
                 .Build();
 
             return Task.FromResult<AuthorizationPolicy?>(policy);

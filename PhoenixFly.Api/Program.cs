@@ -61,7 +61,31 @@ builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler
 
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 
-builder.Services.AddAuthorization();
+
+builder.Services.AddAuthorization(options =>
+{
+    var normalUserPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context =>
+            !string.Equals(
+                context.User.FindFirst("MustChangePassword")?.Value,
+                "true",
+                StringComparison.OrdinalIgnoreCase
+            ))
+        .Build();
+
+    // Apply to endpoints using plain [Authorize].
+    options.DefaultPolicy = normalUserPolicy;
+
+    // Apply to endpoints without explicit authorization attributes.
+    options.FallbackPolicy = normalUserPolicy;
+
+    // Allow authenticated users to change their temporary password.
+    options.AddPolicy("PasswordChange", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+    });
+});
 
 var app = builder.Build();
 
