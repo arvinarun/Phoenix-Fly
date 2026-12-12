@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PhoenixFly.Api.Authorization;
 using PhoenixFly.Api.Models.Authorization;
@@ -26,14 +27,23 @@ namespace PhoenixFly.Api.Data
             {
                 if (!await roleManager.RoleExistsAsync(role))
                 {
-                    await roleManager.CreateAsync(new ApplicationRole
+                    var roleResult = await roleManager.CreateAsync(
+                        new ApplicationRole
+                        {
+                            Name = role
+                        });
+
+                    if (!roleResult.Succeeded)
                     {
-                        Name = role
-                    });
+                        throw new InvalidOperationException(
+                            "Role creation failed: " +
+                            string.Join(", ", roleResult.Errors.Select(e => e.Description))
+                        );
+                    }
                 }
             }
 
-            // 2. Create initial Administrator account (if bootstrap credentials exist)
+            // 2. Create initial Administrator account
             string? adminEmail = configuration["AdminBootstrap:Email"];
             string? adminPassword = configuration["AdminBootstrap:Password"];
 
@@ -51,7 +61,10 @@ namespace PhoenixFly.Api.Data
                         EmailConfirmed = true
                     };
 
-                    var createResult = await userManager.CreateAsync(adminUser, adminPassword);
+                    var createResult = await userManager.CreateAsync(
+                        adminUser,
+                        adminPassword
+                    );
 
                     if (!createResult.Succeeded)
                     {
@@ -63,7 +76,9 @@ namespace PhoenixFly.Api.Data
                 }
 
                 // 3. Ensure Administrator role is assigned
-                if (!await userManager.IsInRoleAsync(adminUser, RoleNames.Administrator))
+                if (!await userManager.IsInRoleAsync(
+                    adminUser,
+                    RoleNames.Administrator))
                 {
                     var roleResult = await userManager.AddToRoleAsync(
                         adminUser,
@@ -80,7 +95,37 @@ namespace PhoenixFly.Api.Data
                 }
             }
 
-            // 4. Define permissions
+            // 4. Create test accounts for authorization testing
+
+            string? ceoEmail = configuration["TestAccounts:CEO:Email"];
+            string? ceoPassword = configuration["TestAccounts:CEO:Password"];
+
+            if (!string.IsNullOrWhiteSpace(ceoEmail) &&
+                !string.IsNullOrWhiteSpace(ceoPassword))
+            {
+                await CreateTestAccountAsync(
+                    userManager,
+                    ceoEmail,
+                    ceoPassword,
+                    RoleNames.CEO
+                );
+            }
+
+            string? managerEmail = configuration["TestAccounts:OperationsManager:Email"];
+            string? managerPassword = configuration["TestAccounts:OperationsManager:Password"];
+
+            if (!string.IsNullOrWhiteSpace(managerEmail) &&
+                !string.IsNullOrWhiteSpace(managerPassword))
+            {
+                await CreateTestAccountAsync(
+                    userManager,
+                    managerEmail,
+                    managerPassword,
+                    RoleNames.OperationsManager
+                );
+            }
+
+            // 5. Define permissions
             var permissions = new List<Permission>
             {
                 new() { Code = PermissionCodes.UserCreate, Description = "Create staff user accounts" },
@@ -102,7 +147,7 @@ namespace PhoenixFly.Api.Data
                 new() { Code = PermissionCodes.ReservationUpdateStatus, Description = "Update reservation statuses" }
             };
 
-            // 5. Insert missing permissions
+            // 6. Insert missing permissions
             foreach (var permission in permissions)
             {
                 bool exists = await context.Permissions
@@ -116,7 +161,7 @@ namespace PhoenixFly.Api.Data
 
             await context.SaveChangesAsync();
 
-            // 6. Assign permissions to roles
+            // 7. Assign permissions to roles
             var rolePermissions = new Dictionary<string, string[]>
             {
                 [RoleNames.Administrator] =
@@ -178,6 +223,52 @@ namespace PhoenixFly.Api.Data
             }
 
             await context.SaveChangesAsync();
+        }
+
+        // 8. Reusable test account creation method
+        private static async Task CreateTestAccountAsync(
+            UserManager<ApplicationUser> userManager,
+            string email,
+            string password,
+            string role)
+        {
+            var user = await userManager.FindByEmailAsync(email);
+
+            if (user == null)
+            {
+                user = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true
+                };
+
+                var createResult = await userManager.CreateAsync(
+                    user,
+                    password
+                );
+
+                if (!createResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Test account creation failed: " +
+                        string.Join(", ", createResult.Errors.Select(e => e.Description))
+                    );
+                }
+            }
+
+            if (!await userManager.IsInRoleAsync(user, role))
+            {
+                var roleResult = await userManager.AddToRoleAsync(user, role);
+
+                if (!roleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Test account role assignment failed: " +
+                        string.Join(", ", roleResult.Errors.Select(e => e.Description))
+                    );
+                }
+            }
         }
     }
 }
