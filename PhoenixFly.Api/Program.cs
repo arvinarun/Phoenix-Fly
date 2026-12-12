@@ -24,6 +24,22 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+
+    var context = services.GetRequiredService<ApplicationDbContext>();
+    var roleManager = services.GetRequiredService<RoleManager<ApplicationRole>>();
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+
+    await DbInitializer.InitializeAsync(
+        context,
+        roleManager,
+        userManager,
+        builder.Configuration
+    );
+}
+
 // Configure the HTTP request pipeline.
 app.UseHttpsRedirection();
 
